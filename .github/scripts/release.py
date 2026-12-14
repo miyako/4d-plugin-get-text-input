@@ -147,15 +147,18 @@ def publish(sha, assets):
     release_id = release["id"]
     print(f"Created {tag}, release ID {release_id}; uploading assets", flush=True)
     for asset in assets:
+        # GitHub stores spaces in asset names as dots; request that name so the
+        # exact response check below holds.
+        name = asset.name.replace(" ", ".")
         result = api(
-            f"https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?name={quote(asset.name)}",
+            f"https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?name={quote(name)}",
             asset=asset,
         )
         if (
             not isinstance(result, dict)
             or type(result.get("id")) is not int
             or result["id"] <= 0
-            or result.get("name") != asset.name
+            or result.get("name") != name
             or type(result.get("size")) is not int
             or result["size"] != asset.stat().st_size
             or result.get("state") != "uploaded"

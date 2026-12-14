@@ -101,7 +101,7 @@ class RepositoryContractTests(unittest.TestCase):
 
     def test_native_job_topology_is_windows_x64_then_macos_default_universal(self):
         jobs = self.build["jobs"]
-        self.assertEqual(set(jobs), {"version", "build-windows", "build-macos"})
+        self.assertEqual(set(jobs), {"version", "build-windows", "sign-windows", "verify-signed-windows", "build-macos"})
         self.assertEqual(jobs["build-windows"]["runs-on"], "windows-latest")
         self.assertEqual(jobs["build-windows"]["needs"], "version")
         self.assertEqual(jobs["build-macos"]["runs-on"], "macos-latest")
@@ -134,13 +134,13 @@ class RepositoryContractTests(unittest.TestCase):
         windows = self.build["jobs"]["build-windows"]["steps"]
         upload = next(step for step in windows if step.get("uses", "").startswith("actions/upload-artifact@"))
         self.assertEqual(upload["with"], {
-            "name": "windows-binaries",
+            "name": "stage verified signed windows binary",
             "path": "${{ env.BASE_DIR }}/Plugins/${{ env.PRODUCT_NAME }}.bundle/Contents/Windows64/${{ env.PRODUCT_NAME }}.4DX",
             "if-no-files-found": "error",
         })
         mac = self.build["jobs"]["build-macos"]["steps"]
         download = next(step for step in mac if step.get("uses", "").startswith("actions/download-artifact@"))
-        self.assertEqual(download["with"], {"name": "windows-binaries", "path": "winbuild"})
+        self.assertEqual(download["with"], {"name": "stage verified signed windows binary", "path": "winbuild"})
         normalization = next(step["run"] for step in windows if step.get("name") == "normalize windows output to canonical case")
         self.assertIn('$source = "$base/plugins/$product.bundle/contents/windows64/$product.4DX"', normalization)
         self.assertNotRegex(normalization, r"Get-ChildItem\s+-Recurse")
